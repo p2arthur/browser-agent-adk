@@ -1,7 +1,7 @@
 {
   "name": "@p2arthur/browser-agent-adk",
   "version": "0.2.0",
-  "description": "Build document-grounded agents that run in the browser.",
+  "description": "Build browser-local agents with model sessions, retrieval memory and typed app tools.",
   "type": "module",
   "exports": {
     ".": {
@@ -34,7 +34,7 @@
     "board:build": "npm run build && tsc -p examples/task-board/tsconfig.json && vite build examples/task-board"
   },
   "dependencies": {
-    "@p2arthur/webinference-sdk": "0.1.0",
+    "@p2arthur/webinference-sdk": "0.2.0",
     "idb": "^8.0.0",
     "zod": "^4.0.0"
   },
@@ -43,5 +43,9 @@
     "pdfjs-dist": "6.5.438",
     "typescript": "~5.9.3",
     "vite": "8.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p2arthur/browser-agent-adk.git"
   }
 }

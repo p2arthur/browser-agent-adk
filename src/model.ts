@@ -1,4 +1,4 @@
-import { listModels, openModel, type ChatSession, type LoadProgress } from '@p2arthur/webinference-sdk'
+import { listModels, ModelError, openModel, type ChatSession, type LoadProgress } from '@p2arthur/webinference-sdk'
 import type { ChatModel } from './types.js'
 
 export const defaultModel = 'litert-community/Qwen2.5-Coder-1.5B-Instruct'
@@ -43,8 +43,10 @@ export function webInference(repo = defaultModel, onProgress?: (state: LoadProgr
         }
         return await fromChatSession(session).generate(prompt, signal)
       } catch (error) {
-        session?.dispose()
-        session = undefined
+        if (!(error instanceof ModelError && error.recovery?.worker === 'usable')) {
+          session?.dispose()
+          session = undefined
+        }
         throw error
       } finally { busy = false }
     },
