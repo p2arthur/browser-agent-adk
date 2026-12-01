@@ -51,7 +51,7 @@ test('a factual question only offers read tools even with an available action', 
 test('blocked popup receipts reach the next prompt and retry uses the original URL', async () => {
   const href = 'https://en.wikipedia.org/wiki/Brazil'
   const calls = []
-  const replies = ['CALL openTab ' + JSON.stringify({ url: href }), 'STATUS', 'RETRY']
+  const replies = ['CALL openTab ' + JSON.stringify({ url: href }), 'STATUS']
   const agent = createAgent({
     model: { async generate(prompt) {
       if (calls.length) {
@@ -72,7 +72,8 @@ test('blocked popup receipts reach the next prompt and retry uses the original U
     })],
   })
   await agent.run('Open Wikipedia for Brazil')
-  assert.equal((await agent.run('What happened?')).text, 'Popup blocked: ' + href)
+  assert.equal((await agent.run('How did my navigation request turn out?')).text, 'Popup blocked: ' + href)
+  assert.equal((await agent.run('Did the browser open it?')).text, 'Popup blocked: ' + href)
   assert.deepEqual(calls, [href])
   assert.equal((await agent.run('Please retry')).tool.status, 'success')
   assert.deepEqual(calls, [href, href])
