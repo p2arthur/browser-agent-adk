@@ -19,6 +19,8 @@ export interface Turn {
   sources: Passage[]
   /** Arguments proposed for this invocation. Each retry is validated again. */
   toolInput?: JsonValue
+  /** A previously observed outcome being displayed, with no new invocation. */
+  receipt?: ToolOutcome & { name: string; input?: JsonValue }
   toolStatusReply?: boolean
   tool?: ToolOutcome & { name: string }
 }

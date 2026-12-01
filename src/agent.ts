@@ -62,9 +62,11 @@ export function createAgent({ model, memory = createTabMemory(), tools = [] }: {
     })
     // Common receipt questions need no model call. Return the app's observation verbatim.
     const asksForReceipt = /^(?:what happened|did (?:it|that) (?:work|finish|succeed)|did (?:you|the [\p{L}-]+) [\p{L}-]+ (?:it|that)|is (?:it|that) (?:still )?(?:pending|blocked|done))[.!?]?$/iu.test(question)
-    if (prior && asksForReceipt) {
-      return { question, text: prior.message, sources: [...ctx.sources], toolStatusReply: true }
+    const receiptTurn = prior && {
+      question, text: prior.message, sources: [...ctx.sources], toolStatusReply: true,
+      receipt: { ...prior, input: ctx.previousInput },
     }
+    if (receiptTurn && asksForReceipt) return receiptTurn
     const explicitRetry = /^(?:please\s+)?(?:retry(?:\s+(?:(?:opening|saving|sending|running)\s+)?(?:it|that))?|try (?:it |that )?again|you open it)[.!?]?$/iu.test(question)
     if (explicitRetry && (!prior || prior.status === 'success' || ctx.previousInput === undefined)) {
       return { question, text: 'There is no pending tool call to retry.', sources: [...ctx.sources] }
@@ -83,9 +85,7 @@ export function createAgent({ model, memory = createTabMemory(), tools = [] }: {
     const decision = explicitRetry ? 'RETRY' : (await model.generate(prompt, ctx.signal)).trim().replace(/^Action:\s*/iu, '')
     ctx.signal?.throwIfAborted()
     if (decision === 'PASS') return
-    if (decision === 'STATUS' && prior) {
-      return { question, text: prior.message, sources: [...ctx.sources], toolStatusReply: true }
-    }
+    if (decision === 'STATUS' && receiptTurn) return receiptTurn
     const call = /^CALL\s+(\w+)\s+(\{[^\n]*\})$/u.exec(decision)
     const retry = decision === 'RETRY' && prior && prior.status !== 'success' && ctx.previousInput !== undefined
     const tool = available.find(t => t.name === (retry ? prior.name : call?.[1]))

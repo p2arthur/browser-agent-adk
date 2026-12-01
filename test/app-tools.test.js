@@ -66,14 +66,18 @@ test('blocked popup receipts reach the next prompt and retry uses the original U
       execute({ url }) {
         calls.push(url)
         return calls.length === 1
-          ? { status: 'blocked', message: 'Popup blocked: ' + url, data: { pending: true } }
+          ? { status: 'blocked', message: 'The tab could not be opened.', data: { href: url, pending: true } }
           : { status: 'success', message: 'Opened ' + url }
       },
     })],
   })
   await agent.run('Open Wikipedia for Brazil')
-  assert.equal((await agent.run('How did my navigation request turn out?')).text, 'Popup blocked: ' + href)
-  assert.equal((await agent.run('Did the browser open it?')).text, 'Popup blocked: ' + href)
+  const status = await agent.run('How did my navigation request turn out?')
+  assert.equal(status.text, 'The tab could not be opened.')
+  assert.deepEqual(status.receipt.data, { href, pending: true })
+  assert.deepEqual(status.receipt.input, { url: href })
+  assert.equal(status.tool, undefined)
+  assert.equal((await agent.run('Did the browser open it?')).receipt.status, 'blocked')
   assert.deepEqual(calls, [href])
   assert.equal((await agent.run('Please retry')).tool.status, 'success')
   assert.deepEqual(calls, [href, href])

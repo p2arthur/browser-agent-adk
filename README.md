@@ -33,7 +33,7 @@ const opened = await agent.run('Open the first task')
 
 Declare a lookup with `kind: 'read'`. Its handler can return JSON in `data` alongside the user-facing `message`. Tools default to actions. A follow-up handler receives the immediately preceding turn’s `previousTool`, including its name, status and data. The [board implementation](examples/task-board/main.ts) resolves an ordinal to a stable task ID and checks it against current state before opening the detail view.
 
-The next routing prompt includes the preceding tool’s observed status, arguments, message and bounded result data. A status question can return the original receipt. On an explicit retry, the runner revalidates the previous arguments and checks tool availability again. Status replies keep the receipt available within the same session and document.
+The next routing prompt includes the preceding tool’s observed status, arguments, message and bounded result data. A status reply exposes the original handler outcome and call arguments in `turn.receipt`, so the UI can still render a pending link even if the message contains only a short status. On an explicit retry, the runner revalidates the previous arguments and checks tool availability again. Status replies keep the receipt available within the same session and document.
 
 Omitting `memory` gives the agent its own tab memory. Omitting `documentId` skips document search. Calls can share an explicit `session` or use the default. Custom memory providers receive an empty document ID for tool-only history.
 
