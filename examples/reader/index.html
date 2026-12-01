@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eeece4"><link rel="icon" href="data:,">
+  <title>Margin · Local PDF reader</title>
+</head>
+<body>
+<header><div class="brand">Margin<span>Local PDF reader</span></div>
+<button id="import">Open PDF</button><input id="file" type="file" accept="application/pdf,.pdf" hidden></header>
+<main>
+<section class="reader" aria-label="Document">
+  <nav><h1 id="title">Opening document…</h1><div class="paging"><button aria-label="Previous page" id="prev">←</button><output id="pages"></output><button aria-label="Next page" id="next">→</button></div></nav>
+  <figure><canvas id="paper" aria-label="PDF page"></canvas></figure>
+  <details><summary>Page text</summary><p id="accessible"></p></details>
+</section>
+<aside aria-label="Document assistant"><h2>Ask the document</h2>
+<p class="model">Qwen 2.5 Coder · 1.5B · 1.12 GB on first use</p>
+<div id="turns" role="log" aria-label="Conversation"></div>
+<form><label for="message">Question or action</label><textarea id="message" maxlength="650" rows="3" required placeholder="Ask about a detail in this PDF"></textarea>
+<div class="actions"><button id="ask" type="submit">Send</button><button id="stop" type="button" hidden>Stop</button></div></form>
+<p id="status" role="status">Preparing reader…</p></aside>
+</main><script type="module" src="./main.ts"></script>
+</body></html>

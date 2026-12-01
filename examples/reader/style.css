@@ -1,0 +1,29 @@
+:root { color-scheme:light; font-family:"Source Sans 3",system-ui,sans-serif; color:#272d28; background:#eeece4; }
+* { box-sizing:border-box; }
+body { margin:0; }
+header,nav,.paging,.actions { display:flex; align-items:center; gap:.8rem; }
+header { justify-content:space-between; padding:1rem clamp(1rem,4vw,4rem); background:#faf9f3; border-bottom:1px solid #c8c8bc; }
+.brand { font:2rem Georgia,serif; letter-spacing:-.055em; }
+.brand span { font: .8rem system-ui,sans-serif; letter-spacing:0; margin-left:1rem; color:#616858; }
+main { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(19rem,1fr); max-width:1440px; margin:auto; }
+.reader,aside { padding:clamp(1.1rem,3vw,3rem); min-width:0; }
+aside { background:#faf9f3; border-left:1px solid #c8c8bc; min-height:calc(100vh - 75px); }
+nav { justify-content:space-between; flex-wrap:wrap; }
+h1 { font-size:1rem; overflow-wrap:anywhere; margin:0; }
+h2 { font:clamp(1.8rem,3vw,2.6rem) Georgia,serif; letter-spacing:-.045em; margin:.1rem 0; }
+button,textarea { font:inherit; }
+button { cursor:pointer; border:1px solid #93998b; background:#faf9f3; color:inherit; padding:.45rem .8rem; border-radius:3px; }
+button:disabled { cursor:default; opacity:.45; }
+button:focus-visible,textarea:focus-visible,summary:focus-visible { outline:3px solid #587347; outline-offset:2px; }
+figure { margin:1.25rem 0 .5rem; }
+canvas { display:block; width:100%; height:auto; background:white; border:1px solid #cccbbf; }
+.model,#status,details { color:#525a4d; font-size:.85rem; }
+#turns { margin:2rem 0; max-height:50vh; overflow:auto; }
+article { border-top:1px solid #d4d7cb; padding:.85rem 0; }
+article p { line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; margin:.65rem 0; }
+article button { font-size:.8rem; }
+label { font-size:.85rem; font-weight:600; }
+textarea { display:block; width:100%; margin:.4rem 0 .65rem; background:#fffefa; border:1px solid #92998a; padding:.75rem; resize:vertical; }
+#ask { background:#324932; color:white; border-color:#324932; }
+#status { min-height:2em; }
+@media(max-width:760px) { main { grid-template-columns:1fr; } aside { min-height:auto; border-left:0; border-top:1px solid #c8c8bc; } figure { max-height:50vh; overflow:auto; } }

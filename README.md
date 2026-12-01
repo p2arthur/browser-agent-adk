@@ -1,0 +1,73 @@
+# Browser Agent ADK
+
+A TypeScript kit for building a document assistant inside a web page. The included PDF reader, Margin, imports a PDF, answers with a quotation and page citation, and lets the local model call the reader’s own page-navigation function.
+
+## Install
+
+```sh
+npm install @p2arthur/browser-agent-adk
+```
+
+## Run the reader from the source checkout
+
+From this directory, use Node 22.12 or newer and a WebGPU-capable browser.
+
+```sh
+npm ci
+npm run reader
+```
+
+Open [Margin on localhost](http://127.0.0.1:5191/). The first question that needs inference loads the pinned Qwen 2.5 Coder 1.5B model through WebInference SDK (about 1.12 GB). Initial model and runtime downloads need a connection. PDF parsing, retrieval, inference and page navigation run on your device. The example registers one local tool and sends no documents or questions to a model service.
+
+A two-page fictional archive manifest is bundled. Ask **Where should amber-tagged cases be returned?** Then ask **Take me to the page that supports that.** The quote links to page 2. The action turns the reader to that page. **Open PDF** accepts your own text-based PDF up to 10 MB and 120,000 extracted characters. Scanned documents require OCR first.
+
+## Build an agent
+
+The package exports an inference adapter, IndexedDB document memory, typed tools, and an agent runner. The reader imports the same public entry point as an installed app. The npm tarball includes its example source and sample PDF under `examples/reader/`.
+
+```ts
+import { createAgent, createBrowserMemory, defineTool, webInference } from '@p2arthur/browser-agent-adk'
+import { z } from 'zod'
+
+const memory = createBrowserMemory('my-reader')
+// Supply one string per physical page and use a stable ID for this file version.
+await memory.index({ id: fileHash, title: file.name, pages: extractedPages })
+
+const goToPage = defineTool({
+  name: 'goToPage',
+  description: 'Display the page cited by the previous answer.',
+  parameters: z.strictObject({ source: z.number().int().positive() }),
+  examples: [{ request: 'Show me the source page.', args: { source: 1 } }],
+  available: ({ sources }) => sources.length > 0,
+  async execute({ source }, { sources }) {
+    const passage = sources[source - 1]
+    if (!passage || passage.documentId !== fileHash) {
+      return { status: 'blocked', message: 'Citation unavailable in this document.' }
+    }
+    await reader.displayPage(passage.page)
+    return { status: 'success', message: `Showing page ${passage.page}.` }
+  },
+})
+
+const model = webInference()
+const agent = createAgent({ model, memory, tools: [goToPage] })
+const answer = await agent.run('Where should amber-tagged cases be returned?', { documentId: fileHash })
+const navigation = await agent.run('Take me to the page that supports that.', { documentId: fileHash })
+```
+
+Here `reader.displayPage`, `extractedPages`, and `fileHash` come from the host application. The complete implementation is in [the reader](examples/reader/main.ts).
+
+- **Evidence.** The default index uses weighted keyword matches over overlapping, page-bounded passages. Supply an encoder as the second argument to `createBrowserMemory` to blend lexical scores with dot products of normalized local embeddings. Give each encoder version a distinct ID. The bundled reader uses keyword retrieval.
+- **Answers.** For this first release, the agent accepts a verbatim span from retrieved text and returns the passage alongside it. Unmatched output produces an abstention. Exact matching establishes provenance. It cannot guarantee that a selected quote answers the question.
+- **Sessions.** Completed turns and citations are stored under the session and document IDs. The optional `session` run option defaults to `default`. The latest turn supplies the citation context for a tool follow-up. The reader also keeps the most recently opened PDF in IndexedDB for reloads. Its database is separate from the earlier browser agent demo.
+- **Tools.** Only registered functions are callable. The runtime validates model-generated arguments before execution and returns the handler’s outcome. It makes at most one tool call per turn. Tool selection uses the current user request, registered definitions, and citation count. The answer-generation path cannot execute tools. Network access depends on the tools an app registers.
+- **Models.** `webInference(repo, onProgress)` accepts a chat repository from the installed SDK catalog. The bundled reader uses Qwen. Apps may also supply their own local `ChatModel`. Pass an AbortSignal in the run options to cancel. Call `model.dispose()` when retiring the agent.
+
+## Verify
+
+```sh
+npm test
+npm run reader:build
+```
+
+The package builds to `dist/` with TypeScript declarations. The reader build outputs a static app in `examples/reader/dist/`.
