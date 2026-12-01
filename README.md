@@ -21,6 +21,22 @@ Open [Margin on localhost](http://127.0.0.1:5191/). The first question that need
 
 A two-page fictional archive manifest is bundled. Ask **Where should amber-tagged cases be returned?** Then ask **Take me to the page that supports that.** The quote links to page 2. The action turns the reader to that page. **Open PDF** accepts your own text-based PDF up to 10 MB and 120,000 extracted characters. Scanned documents require OCR first.
 
+## Use the model already open in your app
+
+```ts
+import { createAgent, createTabMemory, fromChatSession } from '@p2arthur/browser-agent-adk'
+
+const memory = createTabMemory()
+await memory.index({ id: 'field-notes', title: 'Field notes.txt', pages: paragraphs })
+const agent = createAgent({ model: fromChatSession(openGemmaSession), memory })
+const turn = await agent.run('What should I pack?', { documentId: 'field-notes' })
+// turn.text is the verified quote; turn.sources[0]?.page is the paragraph number.
+```
+
+Keep the memory instance for the lifetime of the attachment. Each instance is isolated, including from other agents in the same tab. Reloading the page or calling `memory.close()` discards its index and history. Both memory providers accept the same optional encoder and use the same ranking.
+
+The adapter resets the borrowed session before **every generation**, including tool routing and quote extraction. This clears the SDK conversation context. The app retains ownership, serializes its own direct session calls with agent runs, and disposes the session when finished.
+
 ## Build an agent
 
 The package exports an inference adapter, IndexedDB document memory, typed tools, and an agent runner. The reader imports the same public entry point as an installed app. The npm tarball includes its example source and sample PDF under `examples/reader/`.

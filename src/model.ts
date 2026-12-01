@@ -3,6 +3,27 @@ import type { ChatModel } from './types.js'
 
 export const defaultModel = 'litert-community/Qwen2.5-Coder-1.5B-Instruct'
 
+type OpenSession = Pick<ChatSession, 'reset' | 'chat'>
+const activeSessions = new WeakSet<OpenSession>()
+
+/** Borrow an app-owned session. Every generation clears the session's history.
+ * The owner retains disposal and must serialize its own direct calls with the ADK.
+ */
+export function fromChatSession(session: OpenSession): ChatModel {
+  return {
+    async generate(prompt, signal) {
+      signal?.throwIfAborted()
+      if (activeSessions.has(session)) throw new Error('Model is busy.')
+      activeSessions.add(session)
+      try {
+        await session.reset({ signal })
+        signal?.throwIfAborted()
+        return await session.chat(prompt, { signal })
+      } finally { activeSessions.delete(session) }
+    },
+  }
+}
+
 /** No weights are requested until the first generation. One caller at a time. */
 export function webInference(repo = defaultModel, onProgress?: (state: LoadProgress) => void): ChatModel & { dispose(): void } {
   let session: ChatSession | undefined
@@ -20,8 +41,7 @@ export function webInference(repo = defaultModel, onProgress?: (state: LoadProgr
           session = await openModel(model, { signal, onProgress })
           if (disposed) throw new Error('Model disposed.')
         }
-        await session.reset({ signal })
-        return await session.chat(prompt, { signal })
+        return await fromChatSession(session).generate(prompt, signal)
       } catch (error) {
         session?.dispose()
         session = undefined

@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from 'idb'
-import type { Passage, Turn } from './types.js'
+import type { AgentMemory, Passage, Turn } from './types.js'
 
 export interface PageDocument { id: string; title: string; pages: string[] }
 type Embed = (texts: string[], signal?: AbortSignal) => Promise<number[][]>
@@ -27,14 +27,15 @@ function chunksOf(pages: string[]): Chunk[] {
   })
 }
 
-export function createBrowserMemory(name: string, encoder?: { id: string; embed: Embed }) {
-  const database = openDB<Database>(name, 1, {
-    upgrade(db) {
-      db.createObjectStore('documents', { keyPath: 'id' })
-      db.createObjectStore('turns', { autoIncrement: true }).createIndex('conversation', ['session', 'documentId'])
-    },
-  })
+type Encoder = { id: string; embed: Embed }
+type IndexedDocument = Database['documents']['value']
+interface Storage extends Pick<AgentMemory, 'append' | 'history'> {
+  get(id: string): Promise<IndexedDocument | undefined>
+  put(doc: IndexedDocument, signal?: AbortSignal): Promise<void>
+  close(): Promise<void>
+}
 
+function createMemory(storage: Storage, encoder?: Encoder) {
   async function index({ id, title, pages }: PageDocument, signal?: AbortSignal) {
     const chunks = chunksOf(pages)
     if (!id || !title || !chunks.length) throw new Error('Choose a document with readable text.')
@@ -47,13 +48,12 @@ export function createBrowserMemory(name: string, encoder?: { id: string; embed:
       }
       chunks.forEach((c, i) => { c.vector = vectors[i] })
     }
-    const db = await database
     signal?.throwIfAborted()
-    await db.put('documents', { id, title, chunks, encoder: encoder?.id })
+    await storage.put({ id, title, chunks, encoder: encoder?.id }, signal)
   }
 
   async function search(documentId: string, question: string, signal?: AbortSignal): Promise<Passage[]> {
-    const doc = await (await database).get('documents', documentId)
+    const doc = await storage.get(documentId)
     if (!doc) return []
     const terms = [...words(question)]
     const sets = doc.chunks.map(c => words(c.text))
@@ -68,8 +68,24 @@ export function createBrowserMemory(name: string, encoder?: { id: string; embed:
     }).filter(hit => hit.score > 0).sort((a, b) => b.score - a.score).slice(0, 3)
       .map(({ c }) => ({ documentId, title: doc.title, page: c.page, text: c.text }))
   }
-  return {
-    index, search,
+  return { index, search, history: storage.history, append: storage.append, close: storage.close }
+}
+
+export function createBrowserMemory(name: string, encoder?: Encoder) {
+  const database = openDB<Database>(name, 1, {
+    upgrade(db) {
+      db.createObjectStore('documents', { keyPath: 'id' })
+      db.createObjectStore('turns', { autoIncrement: true }).createIndex('conversation', ['session', 'documentId'])
+    },
+  })
+
+  return createMemory({
+    async get(id) { return (await database).get('documents', id) },
+    async put(doc, signal) {
+      const db = await database
+      signal?.throwIfAborted()
+      await db.put('documents', doc)
+    },
     async history(session: string, documentId: string) {
       const rows = await (await database).getAllFromIndex('turns', 'conversation', [session, documentId])
       return rows.map(row => row.turn)
@@ -78,5 +94,30 @@ export function createBrowserMemory(name: string, encoder?: { id: string; embed:
       await (await database).add('turns', { session, documentId, turn })
     },
     async close() { (await database).close() },
-  }
+  }, encoder)
+}
+
+/** Instance-local memory. Never writes to browser storage. Reloading drops it. */
+export function createTabMemory(encoder?: Encoder) {
+  const documents = new Map<string, IndexedDocument>()
+  const turns = new Map<string, Turn[]>()
+  let closed = false
+  function ensureOpen() { if (closed) throw new Error('Memory is closed.') }
+
+  return createMemory({
+    async get(id) { ensureOpen(); return documents.get(id) },
+    async put(doc) { ensureOpen(); documents.set(doc.id, structuredClone(doc)) },
+    async history(session, documentId) {
+      ensureOpen()
+      return structuredClone(turns.get(JSON.stringify([session, documentId])) ?? [])
+    },
+    async append(session, documentId, turn) {
+      ensureOpen()
+      const key = JSON.stringify([session, documentId])
+      const list = turns.get(key) ?? []
+      list.push(structuredClone(turn))
+      turns.set(key, list)
+    },
+    async close() { closed = true; documents.clear(); turns.clear() },
+  }, encoder)
 }
