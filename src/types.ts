@@ -5,7 +5,10 @@ export interface Passage {
   text: string
 }
 
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
 export interface ToolOutcome {
+  data?: JsonValue
   status: 'success' | 'blocked' | 'error'
   message: string
 }

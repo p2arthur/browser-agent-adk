@@ -1,0 +1,21 @@
+:root { font: 16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif; color: #222e28; background: #faf9f5; }
+* { box-sizing: border-box; }
+main { max-width: 1050px; margin: 7vh auto; padding: 0 24px; }
+h1 { font: normal clamp(3rem,7vw,5rem)/1 Georgia,serif; margin-bottom: .5em; }
+h2 { font-size: 1.25rem; margin: 0; }
+.workspace { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; border-top: 2px solid; padding-top: 24px; }
+.task { display: flex; align-items: center; gap: .65rem; border-bottom: 1px solid #c9cfc6; padding: .85rem 0; }
+.task small { margin-left: auto; }
+.task input:checked + span { text-decoration: line-through; color: #617068; }
+#detail { background: #e7efe6; padding: 16px; margin-top: 20px; }
+#detail p { margin-bottom: 0; }
+form { display: grid; grid-template-columns: 1fr auto; gap: .4rem; margin-top: 1rem; }
+form label { grid-column: 1/-1; }
+input,button { font: inherit; accent-color: #235837; }
+#question,button { min-width: 0; border: 1px solid #738678; padding: .6rem; }
+button { background: #235837; color: white; cursor: pointer; padding-inline: 1rem; }
+button:disabled { opacity: .6; }
+#status,small { color: #485b50; font-size: .85rem; }
+#turns article { padding: .8rem 0; border-bottom: 1px solid #c9cfc6; }
+#turns p { white-space: pre-line; margin: .3rem 0 0; }
+@media(max-width:700px) { .workspace { grid-template-columns: 1fr; gap: 2rem; } }

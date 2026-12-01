@@ -15,7 +15,10 @@
     "examples/reader/*.ts",
     "examples/reader/*.html",
     "examples/reader/*.css",
-    "examples/reader/public/*.pdf"
+    "examples/reader/public/*.pdf",
+    "examples/task-board/*.ts",
+    "examples/task-board/*.html",
+    "examples/task-board/*.css"
   ],
   "publishConfig": {
     "access": "public",
@@ -26,7 +29,9 @@
     "reader": "npm run build && vite examples/reader --host 127.0.0.1 --port 5191 --strictPort",
     "reader:build": "npm run build && tsc -p examples/reader/tsconfig.json && vite build examples/reader",
     "test": "npm run build && node --test test/*.test.js",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "board": "npm run board:build && vite preview examples/task-board --host 127.0.0.1 --port 5192 --strictPort",
+    "board:build": "npm run build && tsc -p examples/task-board/tsconfig.json && vite build examples/task-board"
   },
   "dependencies": {
     "@p2arthur/webinference-sdk": "0.1.0",

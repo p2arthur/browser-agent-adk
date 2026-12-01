@@ -1,6 +1,6 @@
 # Browser Agent ADK
 
-A TypeScript kit for building a document assistant inside a web page. The included PDF reader, Margin, imports a PDF, answers with a quotation and page citation, and lets the local model call the reader’s own page-navigation function.
+A TypeScript kit for local browser agents that can query app state, act through typed tools, and cite documents. The included PDF reader, Margin, imports a PDF, answers with a quotation and page citation, and lets the local model call the reader’s own page-navigation function.
 
 ## Install
 
@@ -20,6 +20,20 @@ npm run reader
 Open [Margin on localhost](http://127.0.0.1:5191/). The first question that needs inference loads the pinned Qwen 2.5 Coder 1.5B model through WebInference SDK (about 1.12 GB). Initial model and runtime downloads need a connection. PDF parsing, retrieval, inference and page navigation run on your device. The example registers one local tool and sends no documents or questions to a model service.
 
 A two-page fictional archive manifest is bundled. Ask **Where should amber-tagged cases be returned?** Then ask **Take me to the page that supports that.** The quote links to page 2. The action turns the reader to that page. **Open PDF** accepts your own text-based PDF up to 10 MB and 120,000 extracted characters. Scanned documents require OCR first.
+
+## Run the task board
+
+Run `npm run board` and open [the task board](http://127.0.0.1:5192/). Ask **What’s overdue?** and then **Open the first task**. Mark the oldest task complete and repeat the two questions. Qwen routes the requests locally. The list comes directly from the current board.
+
+```ts
+const agent = createAgent({ model, tools: [listTasks, openTask] })
+const listing = await agent.run('What’s overdue?')
+const opened = await agent.run('Open the first task')
+```
+
+Declare a lookup with `kind: 'read'`. Its handler can return JSON in `data` alongside the user-facing `message`. Tools default to actions. A follow-up handler receives the immediately preceding turn’s `previousTool`, including its name, status and data. The [board implementation](examples/task-board/main.ts) resolves an ordinal to a stable task ID and checks it against current state before opening the detail view.
+
+Omitting `memory` gives the agent its own tab memory. Omitting `documentId` skips document search. Calls can share an explicit `session` or use the default. Custom memory providers receive an empty document ID for tool-only history.
 
 ## Use the model already open in your app
 
@@ -84,6 +98,7 @@ Here `reader.displayPage`, `extractedPages`, and `fileHash` come from the host a
 ```sh
 npm test
 npm run reader:build
+npm run board:build
 ```
 
 The package builds to `dist/` with TypeScript declarations. The reader build outputs a static app in `examples/reader/dist/`.

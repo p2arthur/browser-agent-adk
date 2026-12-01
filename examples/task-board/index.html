@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task board</title><link rel="stylesheet" href="./style.css"></head>
+<body><main><h1>Task board</h1>
+<div class="workspace"><section aria-label="Tasks"><div id="tasks"></div><section id="detail" tabindex="-1" hidden aria-label="Selected task"><h2 id="title"></h2><p id="description"></p></section></section>
+<section aria-labelledby="assistant"><h2 id="assistant">Board assistant</h2><p>Ask “What’s overdue?”, then “Open the first task”.</p>
+<div id="turns" role="log"></div><form><label for="question">Message</label><input id="question" maxlength="650" required autocomplete="off"><button id="ask">Ask</button></form>
+<p id="status" role="status">Qwen runs on this device. First use downloads the model.</p></section></div></main><script type="module" src="./main.ts"></script></body></html>
