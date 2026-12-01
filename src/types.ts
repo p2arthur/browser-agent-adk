@@ -17,6 +17,9 @@ export interface Turn {
   question: string
   text: string
   sources: Passage[]
+  /** Arguments proposed for this invocation. Each retry is validated again. */
+  toolInput?: JsonValue
+  toolStatusReply?: boolean
   tool?: ToolOutcome & { name: string }
 }
 

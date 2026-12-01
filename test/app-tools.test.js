@@ -29,7 +29,7 @@ test('read results survive a turn and an action resolves the original ID even af
   tasks.reverse()
   assert.equal((await agent.run('Open the first task')).text, 'write')
   assert.equal(opened, 'write')
-  assert.doesNotMatch(prompts[1], /write, review/)
+  assert.match(prompts[1], /write, review/)
   assert.equal((await agent.run('Open the second task', { session: 'other' })).tool, undefined)
   assert.equal(opened, 'write')
   assert.match((await agent.run('Unrelated question')).text, /No app tool/)
@@ -46,4 +46,34 @@ test('a factual question only offers read tools even with an available action', 
   assert.equal((await agent.run('How many tasks?')).tool, undefined)
   assert.equal((await agent.run('Please do not open anything')).text, 'No action taken.')
   await assert.rejects(agent.run('x', {documentId:''}), /nonempty/)
+})
+
+test('blocked popup receipts reach the next prompt and retry uses the original URL', async () => {
+  const href = 'https://en.wikipedia.org/wiki/Brazil'
+  const calls = []
+  const replies = ['CALL openTab ' + JSON.stringify({ url: href }), 'STATUS', 'RETRY']
+  const agent = createAgent({
+    model: { async generate(prompt) {
+      if (calls.length) {
+        assert.ok(prompt.includes(href))
+        assert.match(prompt, /"status":"blocked"/)
+        assert.match(prompt, /pending/)
+      }
+      return replies.shift()
+    } },
+    tools: [defineTool({
+      name: 'openTab', description: 'Open a URL', parameters: z.strictObject({ url: z.url() }),
+      execute({ url }) {
+        calls.push(url)
+        return calls.length === 1
+          ? { status: 'blocked', message: 'Popup blocked: ' + url, data: { pending: true } }
+          : { status: 'success', message: 'Opened ' + url }
+      },
+    })],
+  })
+  await agent.run('Open Wikipedia for Brazil')
+  assert.equal((await agent.run('What happened?')).text, 'Popup blocked: ' + href)
+  assert.deepEqual(calls, [href])
+  assert.equal((await agent.run('Please retry')).tool.status, 'success')
+  assert.deepEqual(calls, [href, href])
 })
